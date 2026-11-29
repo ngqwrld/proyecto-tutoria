@@ -1,3 +1,18 @@
+// Modo de demostración: con ?demo=AAAA-MM-DDTHH:MM (hora de Colombia) la página toma esa
+// fecha como "ahora" y el reloj sigue corriendo desde ahí. Se recuerda en la pestaña para
+// pasar de la página pública al panel; ?demo=off lo quita. Sin el parámetro no cambia nada.
+(function (global) {
+  let desfase = 0;
+  try {
+    const q = new URLSearchParams(global.location.search).get("demo");
+    if (q === "off") global.sessionStorage.removeItem("demoAhora");
+    else if (q) global.sessionStorage.setItem("demoAhora", JSON.stringify({ en: Date.parse(q + ":00-05:00"), real: Date.now() }));
+    const g = JSON.parse(global.sessionStorage.getItem("demoAhora") || "null");
+    if (g && Number.isFinite(g.en)) desfase = g.en - g.real;
+  } catch (e) { desfase = 0; }
+  global.ahoraMs = () => Date.now() + desfase;
+})(typeof window !== "undefined" ? window : globalThis);
+
 // Festivos de Colombia (Ley 51 de 1983, "Ley Emiliani").
 // Se calculan para cualquier año: unos tienen fecha fija, otros se trasladan al
 // lunes siguiente y otros dependen de la fecha de la Pascua.
@@ -39,7 +54,7 @@
   function festivo(fecha) { return festivosDelAnio(Number(fecha.slice(0, 4)))[fecha] || null; }
   // Fecha de hoy en Colombia, "AAAA-MM-DD", desplazada n días.
   function fechaBogota(n = 0) {
-    return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date(Date.now() + n * DIA));
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date(ahoraMs() + n * DIA));
   }
 
   global.Festivos = { festivo, festivosDelAnio, fechaBogota };

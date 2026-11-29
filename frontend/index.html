@@ -569,7 +569,7 @@
     // Día y hora actuales en Colombia, sin importar la zona horaria del dispositivo.
     function ahoraBogota() {
       const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/Bogota", weekday: "short", hour: "numeric", minute: "numeric", hourCycle: "h23" })
-        .formatToParts(new Date()).map(x => [x.type, x.value]));
+        .formatToParts(new Date(ahoraMs())).map(x => [x.type, x.value]));
       return { dia: { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 }[p.weekday], min: Number(p.hour) * 60 + Number(p.minute) };
     }
     // Tutorías de hoy en un módulo que aún no terminan, ordenadas por hora.
@@ -628,7 +628,7 @@
     function fmt(v){return numFmt.format(safeNumber(v))}
     function parseDate(v){const d=new Date(v);return Number.isNaN(d.getTime())?null:d}
     function formatDate(v){const d=parseDate(v);return d?dateFmt.format(d):"Fecha no disponible"}
-    function timeAgo(v){const d=parseDate(v);if(!d)return "Sin fecha";const m=Math.floor(Math.max(0,Date.now()-d.getTime())/60000);if(m<1)return "Hace unos segundos";if(m<60)return `Hace ${m} min`;const h=Math.floor(m/60);if(h<24)return `Hace ${h} h${m%60?` y ${m%60} min`:""}`;return `Hace ${Math.floor(h/24)} día(s)`}
+    function timeAgo(v){const d=parseDate(v);if(!d)return "Sin fecha";const m=Math.floor(Math.max(0,ahoraMs()-d.getTime())/60000);if(m<1)return "Hace unos segundos";if(m<60)return `Hace ${m} min`;const h=Math.floor(m/60);if(h<24)return `Hace ${h} h${m%60?` y ${m%60} min`:""}`;return `Hace ${Math.floor(h/24)} día(s)`}
     function normalize(v){return String(v||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
     function moduleFromOrigin(origin){const m=normalize(origin).match(/(?:modulo|module|aula|camara|camera|cam|esp32-cam|esp32cam|sensor)-?(\d+)(?:-|$)/);return m?String(Number(m[1])):"1"}
     function recordsForModule(id=selectedModule){return allRecords.filter(r=>moduleFromOrigin(r.origen)===String(id))}
@@ -703,7 +703,7 @@
       const aviso=avisoTutoria(id);
       if(aviso){room.append(el("span","mod-tut "+aviso.tipo,textoCorto(aviso)));room.setAttribute("aria-label",room.getAttribute("aria-label")+` ${aviso.tipo==="curso"?"Tutoría en curso":"Tutoría en "+aviso.faltan+" minutos"}: ${aviso.materia}.`)}
       room.append(foot);
-      const age=latest?(Date.now()-(parseDate(latest.fecha_hora)?.getTime()||0))/60000:Infinity;
+      const age=latest?(ahoraMs()-(parseDate(latest.fecha_hora)?.getTime()||0))/60000:Infinity;
       if(age<3)room.appendChild(el("span","mod-live"));
       room.addEventListener("click",e=>{
         const r=room.getBoundingClientRect(),rp=el("span","ripple");rp.style.left=`${e.clientX-r.left}px`;rp.style.top=`${e.clientY-r.top}px`;room.appendChild(rp);
@@ -812,7 +812,7 @@
       const any=allRecords.length>0;
       $("kpiFree").textContent=any?fmt(free):"—";$("kpiModules").textContent=any?fmt(withSpace):"—";$("kpiPeople").textContent=any?fmt(people):"—";
       if(!newest){$("freshnessValue").textContent="Sin medición";$("freshnessHint").textContent="Aún no se han recibido datos";setDot("freshnessDot","warn");return}
-      const ageMin=(Date.now()-(parseDate(newest.fecha_hora)?.getTime()||0))/60000;
+      const ageMin=(ahoraMs()-(parseDate(newest.fecha_hora)?.getTime()||0))/60000;
       $("freshnessValue").textContent=`Última medición: ${timeAgo(newest.fecha_hora).toLowerCase()}`;
       $("freshnessHint").textContent=ageMin>12?`No llega una captura reciente · ${formatDate(newest.fecha_hora)}`:formatDate(newest.fecha_hora);
       setDot("freshnessDot",ageMin>12?"warn":"ok");

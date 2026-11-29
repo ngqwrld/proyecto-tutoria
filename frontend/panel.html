@@ -765,7 +765,7 @@
     // Hora actual en Colombia (la página puede abrirse desde cualquier zona horaria).
     function ahoraBogota() {
       const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/Bogota", weekday: "short", hour: "numeric", minute: "numeric", hourCycle: "h23" })
-        .formatToParts(new Date()).map(x => [x.type, x.value]));
+        .formatToParts(new Date(ahoraMs())).map(x => [x.type, x.value]));
       const dia = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 }[p.weekday];
       return { dia, min: Number(p.hour) * 60 + Number(p.minute) };
     }
@@ -1329,7 +1329,7 @@
     const CAPACIDAD_MIN = 1, CAPACIDAD_MAX = 50;
     function msgModulos(texto, tipo = "error") { const m = $("msgModulos"); m.textContent = texto; m.className = "msg show " + tipo; autoOcultar(m, tipo); }
     function haceCuanto(fecha) {
-      const min = Math.floor((Date.now() - new Date(fecha).getTime()) / 60000);
+      const min = Math.floor((ahoraMs() - new Date(fecha).getTime()) / 60000);
       if (min < 1) return "hace un momento"; if (min < 60) return `hace ${min} min`;
       const h = Math.floor(min / 60); if (h < 24) return `hace ${h} h`;
       const d = Math.floor(h / 24); return `hace ${d} ${d === 1 ? "día" : "días"}`;
@@ -1384,7 +1384,7 @@
       pie.append(document.createTextNode(`${nT} ${nT === 1 ? "tutoría registrada" : "tutorías registradas"}`), el("br"));
       const lec = ultimaLectura.get(m.id);
       if (lec) {
-        const vieja = Date.now() - new Date(lec).getTime() > 12 * 60000;
+        const vieja = ahoraMs() - new Date(lec).getTime() > 12 * 60000;
         pie.append(document.createTextNode("Última lectura: "), el("span", vieja ? "lectura-vieja" : "lectura-ok", haceCuanto(lec)));
       } else pie.append(document.createTextNode(m.activo ? "Sin lecturas todavía" : "Sin cámara instalada"));
 
