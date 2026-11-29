@@ -895,10 +895,10 @@
     function drawChart(records){
       const canvas=$("trendChart"),rect=canvas.getBoundingClientRect(),width=Math.max(280,rect.width||620),height=Math.max(160,rect.height||215),dpr=Math.min(window.devicePixelRatio||1,2);
       canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);const ctx=canvas.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
-      const pad={top:14,right:14,bottom:28,left:32},plotW=width-pad.left-pad.right,plotH=height-pad.top-pad.bottom;if(plotW<=0||plotH<=0)return;
-      const data=records.slice(0,MAX_CHART_POINTS).reverse();const maxValue=Math.max(4,...data.map(r=>Math.max(safeNumber(r.personas),safeNumber(r.ocupadas),safeNumber(r.sillas))))*1.12;
+      const pad={top:16,right:14,bottom:28,left:32},plotW=width-pad.left-pad.right,plotH=height-pad.top-pad.bottom;if(plotW<=0||plotH<=0)return;
+      const data=records.slice(0,MAX_CHART_POINTS).reverse();const topV=Math.max(4,Math.ceil(Math.max(0,...data.map(r=>Math.max(safeNumber(r.personas),safeNumber(r.ocupadas),safeNumber(r.sillas))))));const step=topV<=6?1:Math.ceil(topV/4);const maxValue=Math.ceil(topV/step)*step;
       ctx.font="10px 'Plus Jakarta Sans',system-ui,sans-serif";ctx.textBaseline="middle";
-      for(let i=0;i<=4;i++){const y=pad.top+plotH-plotH*i/4;ctx.beginPath();ctx.moveTo(pad.left,y);ctx.lineTo(width-pad.right,y);ctx.strokeStyle="#edf1ec";ctx.lineWidth=1;ctx.stroke();ctx.fillStyle="#849186";ctx.textAlign="right";ctx.fillText(String(Math.round(maxValue*i/4)),pad.left-8,y)}
+      for(let v=0;v<=maxValue;v+=step){const y=pad.top+plotH-plotH*v/maxValue;ctx.beginPath();ctx.moveTo(pad.left,y);ctx.lineTo(width-pad.right,y);ctx.strokeStyle="#edf1ec";ctx.lineWidth=1;ctx.stroke();ctx.fillStyle="#849186";ctx.textAlign="right";ctx.fillText(String(v),pad.left-8,y)}
       if(!data.length){ctx.fillStyle="#89958b";ctx.textAlign="center";ctx.font="12px 'Plus Jakarta Sans',system-ui,sans-serif";ctx.fillText("La tendencia aparecerá al recibir nuevas capturas",width/2,pad.top+plotH/2);return}
       const xAt=i=>data.length===1?pad.left+plotW/2:pad.left+plotW*i/(data.length-1),yAt=v=>pad.top+plotH-Math.min(maxValue,safeNumber(v))/maxValue*plotH;
       const series=(key,color,fill)=>{
