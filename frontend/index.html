@@ -227,11 +227,11 @@
     /* ---- Avisos de tutoría ---- */
     .mod-tut{align-self:flex-start;max-width:100%;display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;font-size:9px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .mod-tut::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0}
-    .mod-tut.pronto{background:#fff3d8;color:#8a5a0e;border:1px solid #f0d49a}
+    .mod-tut.pronto{background:#f0ebfc;color:#5b3cb3;border:1px solid #cdbff2}
     .mod-tut.curso{background:#e6f1fb;color:#0c447c;border:1px solid #b5d4f4}
     .mod-tut.curso::before{animation:latido 1.6s ease-in-out infinite}
     @keyframes latido{50%{opacity:.35}}
-    .sq.tut-pronto{background:#fff3d8;border-color:#e3a531}
+    .sq.tut-pronto{background:#f0ebfc;border-color:#7c5cd6}
     .sq.tut-curso{background:#e6f1fb;border-color:#378add}
     .mod-tip .tut{display:block;margin-top:8px;padding:7px 9px;border-radius:10px;background:rgba(255,255,255,.1);font-size:12px;line-height:1.4}
     .mod-tip .tut b{color:var(--lime)}
@@ -240,12 +240,12 @@
     .aviso-tut svg{width:22px;height:22px;flex-shrink:0;margin-top:1px}
     .aviso-tut strong{display:block;font-size:15px}
     .aviso-tut small{display:block;margin-top:4px;opacity:.85}
-    .aviso-tut.pronto{background:#fff6e2;border-color:#f0d49a;color:#6b4508}
+    .aviso-tut.pronto{background:#f5f1fd;border-color:#cdbff2;color:#4a2f99}
     .aviso-tut.curso{background:#eaf3fc;border-color:#b5d4f4;color:#0c3b6b}
     .aviso-tut.hoy{background:#fff;border-color:var(--line);color:var(--muted)}
     .aviso-tut.hoy strong{color:var(--text);font-size:14px}
     .best-tut{display:inline-flex;align-items:center;gap:5px;align-self:flex-start;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800}
-    .best-tut.pronto{background:#fff3d8;color:#8a5a0e}
+    .best-tut.pronto{background:#f0ebfc;color:#5b3cb3}
     .best-tut.curso{background:#e6f1fb;color:#0c447c}
     .mod-tip strong{display:block;font-size:14px}
     .mod-tip .st{display:inline-block;margin:6px 0 8px;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800;background:rgba(255,255,255,.14)}
@@ -828,8 +828,9 @@
       empty.hidden=total>0&&!room3dFailed;
       if(total===0)empty.innerHTML="<strong>Módulo sin capacidad registrada</strong>Revisa la tabla de módulos en Supabase.";
       $("roomCountTag").textContent=`${fmt(total)} ${total===1?"silla":"sillas"}`;
-      $("seatSummaryLegend").textContent=`${fmt(used)} ocupadas · ${fmt(free)} libres`;
-      $("seatSummaryText").textContent=`${fmt(total)} sillas: ${fmt(used)} ocupadas y ${fmt(free)} libres.`;
+      const dePie=total>0?Math.max(0,safeNumber(record.personas)-total):0;
+      $("seatSummaryLegend").textContent=`${fmt(used)} ocupadas · ${fmt(free)} libres`+(dePie?` · ${fmt(dePie)} de pie`:"");
+      $("seatSummaryText").textContent=`${fmt(total)} sillas: ${fmt(used)} ocupadas y ${fmt(free)} libres.`+(dePie?` Hay ${fmt(dePie)} ${dePie===1?"persona":"personas"} de pie porque no alcanzan las sillas.`:"");
     }
     // La sala 3D está al final de esta página (script type="module"). Si en 20 s no cargó, se avisa.
     let room3dFailed=false;
@@ -1173,6 +1174,20 @@ function crearPersona() {
   return p;
 }
 
+// Persona de pie: se usa cuando hay más personas detectadas que sillas en el módulo.
+function crearPersonaDePie() {
+  const p = new THREE.Group();
+  [-0.09, 0.09].forEach(x => {
+    const muslo = malla(GEO.muslo, MAT_PANTALON); muslo.position.set(x, 0.66, 0); p.add(muslo);
+    const pierna = malla(GEO.pierna, MAT_PANTALON); pierna.position.set(x, 0.24, 0); p.add(pierna);
+    const brazo = malla(GEO.brazo, MAT_CAMISA); brazo.position.set(x * 2.4, 1.02, 0); brazo.rotation.z = x > 0 ? -0.12 : 0.12; p.add(brazo);
+  });
+  const torso = malla(GEO.torso, MAT_CAMISA); torso.position.set(0, 1.08, 0); p.add(torso);
+  const cabeza = malla(GEO.cabeza, MAT_PIEL); cabeza.position.set(0, 1.43, 0.01); p.add(cabeza);
+  p.userData = { t: 0 };
+  return p;
+}
+
 // Una silla completa. El frente mira hacia +Z.
 function crearSilla(ocupada) {
   const g = new THREE.Group();
@@ -1210,7 +1225,26 @@ const matNegro = new THREE.MeshStandardMaterial({ color: 0x24262a, roughness: 0.
 const matPortatil = new THREE.MeshStandardMaterial({ color: 0x2a2c31, roughness: 0.4, metalness: 0.4 });
 const matPantalla = new THREE.MeshStandardMaterial({ color: 0x1d3b2a, emissive: 0x2c7a48, emissiveIntensity: 0.35, roughness: 0.3 });
 
-let sala = null, sillas = [], radioMesa = 1, tamSala = 6;
+let sala = null, sillas = [], radioMesa = 1, tamSala = 6, radioSillasActual = 1.55, dePie = [];
+
+// Coloca de pie, entre las sillas y un poco más afuera, a las personas que no alcanzan silla.
+const MAX_DE_PIE = 4;
+function ponerDePie(k) {
+  k = Math.min(MAX_DE_PIE, Math.max(0, k));
+  while (dePie.length > k) { const p = dePie.pop(); if (sala) sala.remove(p); }
+  const n = Math.max(1, sillas.length);
+  while (dePie.length < k) {
+    const i = dePie.length;
+    const a = ((i + 0.5) / n) * Math.PI * 2;
+    const r = radioSillasActual + 0.35;
+    const p = crearPersonaDePie();
+    p.position.set(Math.sin(a) * r, 0, Math.cos(a) * r);
+    p.rotation.y = a + Math.PI;
+    p.scale.setScalar(0.6);
+    if (sala) sala.add(p);
+    dePie.push(p);
+  }
+}
 
 function construirSala(n, ocupadas) {
   if (sala) {
@@ -1218,8 +1252,9 @@ function construirSala(n, ocupadas) {
     sala.traverse(o => { if (o.isMesh && o.userData.desechable) o.geometry.dispose(); });
     sillas.forEach(s => { s.userData.mat.dispose(); s.userData.matAro.dispose(); s.userData.matDisco.dispose(); });
   }
-  sala = new THREE.Group(); sillas = [];
+  sala = new THREE.Group(); sillas = []; dePie = [];
   const radioSillas = Math.max(1.55, (Math.max(n, 1) * 0.95) / (2 * Math.PI));
+  radioSillasActual = radioSillas;
   radioMesa = Math.min(2.2, Math.max(0.75, radioSillas - 0.7));
   tamSala = Math.max(6, radioSillas * 2 + 3.4);
   const mitad = tamSala / 2;
@@ -1449,6 +1484,13 @@ function animar() {
     u.matDisco.opacity = activa ? 0.35 : (resaltada ? 0.05 : 0.12);
     u.cuerpo.children.slice(1).forEach(p => { p.visible = !resaltada || activa || opacidad > 0.5; });
   });
+  dePie.forEach(p => {
+    if (p.userData.t < 1) {
+      p.userData.t = reducirMovimiento ? 1 : Math.min(1, p.userData.t + dt * 1.5);
+      p.scale.setScalar(0.6 + 0.4 * (1 - Math.pow(1 - p.userData.t, 3)));
+    }
+    p.visible = !resaltada;
+  });
   renderer.render(scene, camera);
 }
 
@@ -1458,8 +1500,10 @@ function actualizar(registro) {
   const total = registro ? Math.max(0, Number(registro.sillas) || 0) : 0;
   const ocupadas = registro ? Math.min(total, Math.max(0, Number(registro.ocupadas) || 0)) : 0;
   const n = Math.min(MAX_SILLAS, total);
-  if (n !== ultimoTotal) { construirSala(n, ocupadas); ultimoTotal = n; vista("3d"); tiempoAnimacion = 0; return; }
+  const sobran = registro && total > 0 ? Math.max(0, (Number(registro.personas) || 0) - total) : 0;
+  if (n !== ultimoTotal) { construirSala(n, ocupadas); ultimoTotal = n; vista("3d"); tiempoAnimacion = 0; ponerDePie(sobran); return; }
   sillas.slice().forEach((s, i) => marcarSilla(s, i < ocupadas));
+  ponerDePie(sobran);
 }
 
 ajustar();
